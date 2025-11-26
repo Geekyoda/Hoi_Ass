@@ -1,0 +1,20 @@
+{
+  "name": "cron-expression-parser",
+  "version": "1.0.0",
+  "description": "A command line application that parses cron expressions and expands each field",
+  "main": "cron-parser.js",
+  "scripts": {
+    "test": "jest",
+    "start": "node cron-parser.js"
+  },
+  "keywords": [
+    "cron",
+    "parser",
+    "cli"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}
