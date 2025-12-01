@@ -9,37 +9,37 @@ describe('CronParser', () => {
 
   describe('parseField', () => {
     test('should parse wildcard (*)', () => {
-      const result = parser.parseField('*', 0, 5);
+      const result = parser.parseField('*', 'minute');
       expect(result).toEqual([0, 1, 2, 3, 4, 5]);
     });
 
     test('should parse single number', () => {
-      const result = parser.parseField('5', 0, 10);
+      const result = parser.parseField('5', 'minute');
       expect(result).toEqual([5]);
     });
 
     test('should parse range (x-y)', () => {
-      const result = parser.parseField('1-5', 0, 10);
+      const result = parser.parseField('1-5', 'minute');
       expect(result).toEqual([1, 2, 3, 4, 5]);
     });
 
     test('should parse list (x,y,z)', () => {
-      const result = parser.parseField('1,15', 0, 31);
+      const result = parser.parseField('1,15', 'day of month');
       expect(result).toEqual([1, 15]);
     });
 
     test('should parse step values (*/n)', () => {
-      const result = parser.parseField('*/15', 0, 59);
+      const result = parser.parseField('*/15', 'minute');
       expect(result).toEqual([0, 15, 30, 45]);
     });
 
     test('should parse step values with range (x-y/n)', () => {
-      const result = parser.parseField('10-30/5', 0, 59);
+      const result = parser.parseField('10-30/5', 'minute');
       expect(result).toEqual([10, 15, 20, 25, 30]);
     });
 
     test('should parse complex list with ranges', () => {
-      const result = parser.parseField('1,3-5,10', 0, 15);
+      const result = parser.parseField('1,3-5,10', 'minute');
       expect(result).toEqual([1, 3, 4, 5, 10]);
     });
   });
@@ -82,6 +82,51 @@ describe('CronParser', () => {
       const result = parser.parse('0 0 * * * /usr/bin/find /var/log -type f -delete');
       
       expect(result.command).toBe('/usr/bin/find /var/log -type f -delete');
+    });
+
+    test('should reject invalid day of week tokens', () => {
+      expect(() => parser.parse('0 0 * * X /usr/bin/backup')).toThrow('Invalid day-of-week value "X"');
+    });
+
+    test('should support named months and days', () => {
+      const result = parser.parse('0 12 1 JAN MON /usr/bin/report');
+
+      expect(result.month).toEqual([1]);
+      expect(result['day of week']).toEqual([1]);
+    });
+
+    test('should support special expressions', () => {
+      const result = parser.parse('@monthly /usr/bin/cleanup');
+
+      expect(result.minute).toEqual([0]);
+      expect(result.hour).toEqual([0]);
+      expect(result['day of month']).toEqual([1]);
+      expect(result.month).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    });
+
+    test('should support question mark in day of month', () => {
+      const result = parser.parse('0 0 ? JAN MON /usr/bin/check');
+      expect(result['day of month']).toEqual(['?']);
+    });
+
+    test('should support last day of month', () => {
+      const result = parser.parse('0 0 L JAN * /usr/bin/last-day');
+      expect(result['day of month']).toEqual([31]);
+    });
+
+    test('should support nearest weekday', () => {
+      const result = parser.parse('0 0 15W * * /usr/bin/payroll');
+      expect(result['day of month']).toEqual(expect.arrayContaining([14, 15, 16]));
+    });
+
+    test('should support nth weekday notation', () => {
+      const result = parser.parse('0 0 * * 5#3 /usr/bin/review');
+      expect(result['day of week'].length).toBeGreaterThan(0);
+      expect(result['day of week']).toEqual(expect.arrayContaining([15, 16, 17, 18, 19, 20, 21]));
+    });
+
+    test('should validate day and month combinations', () => {
+      expect(() => parser.parse('0 0 31 2 * /usr/bin/invalid')).toThrow('Invalid day of month value(s) (31) for the selected months');
     });
 
     test('should throw error for invalid cron expression', () => {

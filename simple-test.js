@@ -34,31 +34,31 @@ const parser = new CronParser();
 
 // Test 1: Parse wildcard
 console.log('Test Group: parseField - Wildcard');
-const wildcardResult = parser.parseField('*', 0, 5);
+const wildcardResult = parser.parseField('*', 'minute');
 assert(arrayEquals(wildcardResult, [0, 1, 2, 3, 4, 5]), 'Should parse wildcard (*)');
 
 // Test 2: Parse single number
 console.log('\nTest Group: parseField - Single Number');
-const singleResult = parser.parseField('5', 0, 10);
+const singleResult = parser.parseField('5', 'minute');
 assert(arrayEquals(singleResult, [5]), 'Should parse single number');
 
 // Test 3: Parse range
 console.log('\nTest Group: parseField - Range');
-const rangeResult = parser.parseField('1-5', 0, 10);
+const rangeResult = parser.parseField('1-5', 'minute');
 assert(arrayEquals(rangeResult, [1, 2, 3, 4, 5]), 'Should parse range (x-y)');
 
 // Test 4: Parse list
 console.log('\nTest Group: parseField - List');
-const listResult = parser.parseField('1,15', 0, 31);
+const listResult = parser.parseField('1,15', 'day of month');
 assert(arrayEquals(listResult, [1, 15]), 'Should parse list (x,y,z)');
 
 // Test 5: Parse step values
 console.log('\nTest Group: parseField - Step Values');
-const stepResult = parser.parseField('*/15', 0, 59);
+const stepResult = parser.parseField('*/15', 'minute');
 assert(arrayEquals(stepResult, [0, 15, 30, 45]), 'Should parse step values (*/n)');
 
 // Test 6: Parse step values with range
-const rangeStepResult = parser.parseField('10-30/5', 0, 59);
+const rangeStepResult = parser.parseField('10-30/5', 'minute');
 assert(arrayEquals(rangeStepResult, [10, 15, 20, 25, 30]), 'Should parse step values with range (x-y/n)');
 
 // Test 7: Parse the example cron expression
@@ -125,6 +125,41 @@ try {
   passedTests++;
   console.log('✓ Should throw error for invalid cron expression');
 }
+
+// Test 13: Invalid tokens are rejected
+console.log('\nTest Group: parse - Invalid Token Handling');
+try {
+  parser.parse('0 0 * * X /usr/bin/backup');
+  failedTests++;
+  console.log('✗ Should throw error for invalid day of week');
+} catch (error) {
+  passedTests++;
+  console.log('✓ Should throw error for invalid day of week');
+}
+
+// Test 14: Special expression support
+console.log('\nTest Group: parse - Special Expressions');
+const monthly = parser.parse('@monthly /usr/bin/cleanup');
+assert(arrayEquals(monthly.minute, [0]), 'Special: minute is 0');
+assert(arrayEquals(monthly.hour, [0]), 'Special: hour is 0');
+assert(arrayEquals(monthly['day of month'], [1]), 'Special: day of month is 1');
+
+// Test 15: Named months and days
+console.log('\nTest Group: parse - Named Entities');
+const named = parser.parse('0 12 1 JAN MON /usr/bin/report');
+assert(arrayEquals(named.month, [1]), 'Named: month JAN resolves to 1');
+assert(arrayEquals(named['day of week'], [1]), 'Named: day MON resolves to 1');
+
+// Test 16: Advanced day modifiers
+console.log('\nTest Group: parse - Advanced Modifiers');
+const lastDay = parser.parse('0 0 L JAN * /usr/bin/last-day');
+assert(arrayEquals(lastDay['day of month'], [31]), 'Advanced: L resolves to last day of January');
+
+const nearestWeekday = parser.parse('0 0 15W * * /usr/bin/payroll');
+assert(nearestWeekday['day of month'].some(day => [14, 15, 16].includes(day)), 'Advanced: 15W resolves to nearby weekday');
+
+const nthWeekday = parser.parse('0 0 * * 5#3 /usr/bin/review');
+assert(nthWeekday['day of week'].length > 0, 'Advanced: 5#3 resolves to matching days');
 
 // Summary
 console.log('\n' + '='.repeat(50));

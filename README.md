@@ -13,17 +13,22 @@ This parser supports the standard 5-field cron format:
 
 ### Supported Syntax
 
-- `*` - All values (e.g., `*` in the minute field means every minute)
-- `number` - Specific value (e.g., `5`)
-- `range` - Range of values (e.g., `1-5` means 1, 2, 3, 4, 5)
-- `list` - List of values (e.g., `1,15,30` means 1, 15, and 30)
-- `step` - Step values (e.g., `*/15` means every 15 units, `1-10/2` means 1, 3, 5, 7, 9)
+- `*` – All values (e.g., `*` in the minute field means every minute)
+- `number` – Specific value (e.g., `5`)
+- `range` – Range of values (e.g., `1-5` means 1, 2, 3, 4, 5)
+- `list` – List of values (e.g., `1,15,30` means 1, 15, and 30)
+- `step` – Step values (e.g., `*/15` means every 15 units, `1-10/2` means 1, 3, 5, 7, 9)
+- `?` – No specific value (allowed in day-of-month and day-of-week)
+- `L` / `LW` – Last day of month and last weekday of the month
+- `W` – Nearest weekday to a given day (e.g., `15W`)
+- `#` – Nth weekday of the month (e.g., `5#3` = third Friday)
+- Named months (`JAN`, `FEB`, …) and named weekdays (`MON`, `TUE`, …)
+- Special strings (`@yearly`, `@monthly`, `@weekly`, `@daily`, `@hourly`, etc.)
 
 ### Not Supported
 
-- Special time strings like `@yearly`, `@monthly`, `@daily`, etc.
 - Non-standard 6 or 7 field formats
-- Named months (JAN, FEB) or days (MON, TUE)
+- `@reboot` (cannot be represented as an expanded schedule)
 
 ## Requirements
 
@@ -124,7 +129,8 @@ The parser works by:
 1. Splitting the cron string into 6 parts (5 time fields + command)
 2. Parsing each time field according to its syntax (*, numbers, ranges, lists, steps)
 3. Expanding each field to its full list of values
-4. Formatting the output as a table with field names in the first 14 columns
+4. Validating day-of-month selections against the chosen months
+5. Formatting the output as a table with field names in the first 14 columns
 
 The implementation uses no external cron parsing libraries, only standard Node.js features.
 
@@ -138,20 +144,18 @@ The implementation uses no external cron parsing libraries, only standard Node.j
 
 ## Limitations
 
-- Does not validate logical constraints (e.g., day 31 in February)
-- Day of week uses 0-6 format (0 = Sunday)
+- Output represents expanded numeric values; contextual modifiers like `5#3` are rendered as the specific day numbers they can occur on
+- Evaluation of `W`, `L`, and `#` uses multiple reference years (2023-2025) to capture all possible occurrences
 - Does not handle timezone considerations
 - Command parsing is basic (splits on first 5 spaces)
 
 ## Future Enhancements
 
 Potential features that could be added:
-- Support for `?` in day fields
-- Support for `L` (last day of month/week)
-- Support for `W` (nearest weekday)
-- Support for `#` (nth occurrence of day in month)
-- Validation of logical date constraints
-- Support for special strings (@yearly, @monthly, etc.)
+- CLI options to specify the reference year(s) used for modifiers like `W`, `LW`, and `#`
+- Support for `@reboot`
+- Richer error reporting that suggests corrections for invalid tokens
+- Optional JSON output mode for downstream tooling
 
 ## License
 
